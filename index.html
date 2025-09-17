@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>PAYMENT EKZI</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+    body {
+      color: white;
+      text-align: center;
+      overflow-y: auto;
+      background: black;
+      scroll-behavior: smooth;
+    }
+    canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: -1;
+    }
+
+    /* Aurora Borealis Background */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: linear-gradient(120deg, rgba(0,255,255,0.2), transparent 70%),
+                  linear-gradient(240deg, rgba(255,0,100,0.2), transparent 70%),
+                  linear-gradient(60deg, rgba(100,0,255,0.2), transparent 70%),
+                  #000;
+      z-index: -2;
+      animation: auroraMove 12s ease-in-out infinite alternate;
+    }
+    @keyframes auroraMove {
+      from { background-position: 0% 50%; }
+      to { background-position: 100% 50%; }
+    }
+
+    header {
+      padding: 30px 0 20px;
+      font-size: 3rem;
+      font-weight: bold;
+      text-shadow: 0 0 25px cyan;
+    }
+    .menu {
+      display: flex;
+      flex-direction: column;
+      gap: 50px;
+      padding: 20px;
+      max-width: 600px;
+      margin: auto;
+    }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 0 20px rgba(255,255,255,0.2);
+    }
+    .card h2 {
+      margin-bottom: 15px;
+      font-size: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+    }
+    .card h2 img {
+      width: 60px;
+      height: 60px;
+    }
+    .number {
+      font-size: 1.4rem;
+      margin-bottom: 20px;
+    }
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .actions button {
+      padding: 15px 25px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      color: white;
+      transition: 0.3s;
+    }
+    .actions button:hover {
+      transform: scale(1.05);
+    }
+    .copy { background: linear-gradient(135deg,#00c6ff,#0072ff); }
+    .open { background: linear-gradient(135deg,#00b09b,#96c93d); }
+    .qr-btn {
+      padding: 30px;
+      border-radius: 20px;
+      font-size: 1.8rem;
+      font-weight: bold;
+      background: linear-gradient(135deg,#7f00ff,#e100ff);
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .qr-btn:hover { transform: scale(1.05); box-shadow: 0 0 30px white; }
+
+    /* Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.9);
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      z-index: 10;
+    }
+    .modal img {
+      max-width: 280px;
+      border-radius: 15px;
+      margin-bottom: 20px;
+    }
+    .modal button {
+      padding: 14px 26px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.2rem;
+      background: linear-gradient(135deg,#00c6ff,#0072ff);
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .modal button:hover {
+      transform: scale(1.05);
+    }
+
+    /* Loader */
+    #loader {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(5px);
+      z-index: 100;
+    }
+    .spinner {
+      width: 60px;
+      height: 60px;
+      border: 6px solid rgba(255,255,255,0.2);
+      border-top: 6px solid cyan;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 25px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg);}
+      100% { transform: rotate(360deg);}
+    }
+    .loading-text {
+      font-size: 1.8rem;
+      font-weight: bold;
+      font-family: 'Orbitron', sans-serif;
+      background: linear-gradient(270deg, cyan, violet, deeppink, cyan);
+      background-size: 600% 600%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: gradientMove 5s ease infinite;
+      text-align: center;
+    }
+    @keyframes gradientMove {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Note */
+    .note {
+      margin: 40px auto 60px;
+      max-width: 700px;
+      font-size: 1.2rem;
+      padding: 20px;
+      font-weight: bold;
+      color: cyan;
+    }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <canvas id="background"></canvas>
+
+  <!-- Loader -->
+  <div id="loader">
+    <div class="spinner"></div>
+    <div class="loading-text">Loading to Payment EKZI</div>
+  </div>
+
+  <header>PAYMENT EKZI</header>
+  <div class="menu">
+    <!-- Dana -->
+    <div class="card">
+      <h2><img src="https://files.catbox.moe/9ozprx.jpg"> Dana</h2>
+      <div class="number">6281234567890</div>
+      <div class="actions">
+        <button class="copy" onclick="copyText('6281234567890')">Salin Nomor</button>
+        <button class="open" onclick="openApp('dana')">Buka di App</button>
+      </div>
+    </div>
+    <!-- GoPay -->
+    <div class="card">
+      <h2><img src="https://files.catbox.moe/7e3rbu.png"> GoPay</h2>
+      <div class="number">TIDAK ADA</div>
+      <div class="actions">
+        <button class="copy" onclick="copyText('TIDAK ADA')">Salin Nomor</button>
+        <button class="open" onclick="openApp('gopay')">Buka di App</button>
+      </div>
+    </div>
+    <!-- QR -->
+    <div class="qr-btn" onclick="openQR()">
+      QR Payment
+    </div>
+  </div>
+
+  <!-- Note -->
+  <div class="note">
+    NOTE : Sertakan bukti transaksi, jika tidak ada bukti transaksi maka orderan hangus.
+  </div>
+
+  <!-- Modal QR -->
+  <div id="qrModal" class="modal" onclick="closeQR()">
+    <img id="qrImage" src="https://files.catbox.moe/qw1uot.jpg" alt="QR Code">
+    <button onclick="downloadQR(event)">Download QR</button>
+  </div>
+
+  <script>
+    function copyText(text) {
+      navigator.clipboard.writeText(text);
+      alert("Nomor " + text + " disalin!");
+    }
+    function openApp(app) {
+      if (app === "dana") {
+        window.location.href = "dana://transfer?phone=6281234567890";
+      } else if (app === "gopay") {
+        window.location.href = "gopay://transfer?phone=6289876543210";
+      }
+    }
+    function openQR() {
+      document.getElementById("qrModal").style.display = "flex";
+    }
+    function closeQR() {
+      document.getElementById("qrModal").style.display = "none";
+    }
+    function downloadQR(e) {
+      e.stopPropagation();
+      const link = document.createElement("a");
+      link.href = document.getElementById("qrImage").src;
+      link.download = "qr_payment.png";
+      link.click();
+    }
+
+    // Background meteors
+    const canvas = document.getElementById("background");
+    const ctx = canvas.getContext("2d");
+    let w, h;
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    class Meteor {
+      constructor(){this.reset();}
+      reset(){
+        this.x=Math.random()*w;this.y=-100;
+        this.len=200+Math.random()*150;
+        this.speed=1+Math.random()*1.5;
+        this.size=2;this.opacity=0.6+Math.random()*0.4;
+      }
+      draw(){
+        let grad=ctx.createLinearGradient(this.x,this.y,this.x+this.len,this.y+this.len);
+        grad.addColorStop(0,`rgba(255,255,255,${this.opacity})`);
+        grad.addColorStop(1,"transparent");
+        ctx.strokeStyle=grad;ctx.lineWidth=this.size;
+        ctx.beginPath();ctx.moveTo(this.x,this.y);
+        ctx.lineTo(this.x+this.len,this.y+this.len);
+        ctx.stroke();
+      }
+      update(){this.x+=this.speed*3;this.y+=this.speed*2;if(this.y>h+this.len)this.reset();}
+    }
+
+    let meteors=[];for(let i=0;i<40;i++)meteors.push(new Meteor());
+
+    function animate(){
+      ctx.clearRect(0,0,w,h);
+      meteors.forEach(m=>{m.update();m.draw();});
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // Loader hilang setelah 2 detik
+    window.addEventListener("load", () => {
+      setTimeout(() => {
+        document.getElementById("loader").style.display = "none";
+      }, 2000);
+    });
+  </script>
+</body>
+</html>
